@@ -471,7 +471,8 @@ function touchStarted() {
 - `'share'` in `enablePermissionsTap([...])` (and the other `enablePermissions*` styles): join from the same tap as the other permissions
 - `shareConnect()` / `shareDisconnect()`: join and leave from your own code
 - `shareSet(path, value)` / `shareSetMe(path, value)`: write by dotted path (`'pos.x'`)
-- `shareEmit(name, data?)`: a one-shot room event, not stored. Others get `shareEvent(name, data, from)`
+- `shareEmit(name, data?, options?)`: a one-shot room event, not stored. Others get `shareEvent(name, data, from)`. With a third argument, `{ to: id }`, only that guest gets it (`id` from `guests[i].id`, `from` or `shareOwner`). It returns `false` and sends nothing if that guest is not here, or if the server is older
+- `shareOn(name, fn)`: run `fn(data, from)` for each event with that name. Your own `shareEvent()` still runs. Returns a function that stops listening
 - `shareClear()`: put `shared` back to the value given to `shareSetup()` (or `{}`) for every phone, and erase the kept copy
 - `shareGuest(id)`: that guest's `me`, your own `me` for your own id, or `null`
 - `guestsWith(field, value?)`: the guests that have `field`, or have it set to `value` (`guestsWith('role', 'phone')`)
@@ -486,6 +487,7 @@ function touchStarted() {
 - `shareConnected`, `shareStatus` (`idle | connecting | connected | error | unsupported`), `shareError`, `shareRoom`, `shareClientId`, `shareIsHost`, `shareSupported`
 - `shareKept` / `shareKeptUntil`: the server keeps this room, and when the kept copy goes if nothing changes (ms, like `Date.now()`)
 - `shareQuiet`: the server agreed not to send this phone the other phones' `me` changes
+- `shareOwned` / `shareOwner`: this room belongs to a program such as a robot's bridge, and the `id` of that guest (`''` while it is not here). The server checks it, so no page can pose as the owner
 
 **Optional callbacks** (global functions, like `bleReceive`):
 
@@ -504,7 +506,7 @@ function shareClosed() {}
 - Last write wins. Two phones doing `shared.score += 1` at the same moment count once. For counts, keep a tally in each phone's `me` and add up `guests`, or let the host (`shareIsHost`) own the value and have the others `shareEmit()` to it.
 - Values must be JSON: no `THREE.Vector3`, no functions, no `NaN`. Send `{ x, y, z }` numbers and rebuild the vector.
 - `shared` changes made while out of the room are replaced by the room's state when you rejoin; `me` is kept.
-- Keep, quiet, and the wire format are documented in p5-phone's
+- Keep, quiet, owned rooms, and the wire format are documented in p5-phone's
   [P5PhoneShare README](https://github.com/npuckett/p5-phone/tree/main/companion/P5PhoneShare) and
   [PROTOCOL.md](https://github.com/npuckett/p5-phone/blob/main/companion/P5PhoneShare/PROTOCOL.md).
 

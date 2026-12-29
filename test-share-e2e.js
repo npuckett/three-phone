@@ -7,7 +7,7 @@
  * every activation style and from 'share' in enablePermissionsTap, late joiners,
  * shared/me/guests sync, events with the sender's id, shareJoined/shareLeft, the helpers,
  * host handoff, reconnect, hidden pages, concurrent writes, URL join links, the wake lock,
- * keep, quiet, and the three.js share examples.
+ * keep, quiet, a room's owner, events to one phone, shareOn, and the three.js share examples.
  *
  * Modelled on p5-phone's test-share-e2e.js, test-share-keep-e2e.js and
  * test-share-quiet-e2e.js. Those also test the worker on the wire; this file tests
@@ -20,6 +20,7 @@
  * SHARE_E2E_LIB=dist/three-phone.min.js tests the build that npm publishes instead of src/.
  */
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { findShareServerDir, loadPlaywright, waitForHttp, startWorker } = require('./test-share-common');
@@ -599,6 +600,55 @@ async function quiet(browser) {
   for (const p of [P, N, Q]) await leave(p);
 }
 
+// A room that belongs to a machine others control, such as a robot. The bridge that owns it is
+// a plain WebSocket here. The server's side is tested in p5-phone's test-share-owner-e2e.js.
+async function owner(browser) {
+  const S = 'owner';
+  const key = crypto.randomBytes(32).toString('base64url');
+  const hash = crypto.createHash('sha256').update('p5-phone-share owner:' + key).digest();
+  const bits = [...hash].map((b) => b.toString(2).padStart(8, '0')).join('');
+  let room = 'comet.';
+  for (let i = 0; i < 16; i++) room += 'abcdefghijkmnpqrstuvwxyz23456789'[parseInt(bits.slice(i * 5, i * 5 + 5), 2)];
+  const cfg = (name) => ({ host: HOST, app: 'robot', room, me: { name } });
+
+  const A = await openPhone(browser, cfg('A'));
+  const B = await openPhone(browser, cfg('B'));
+  await join(A);
+  await join(B);
+  check(S, 'an owned room with no owner here', eq(await A.evaluate(() => [shareOwned, shareOwner]), [true, '']));
+  const WS = typeof WebSocket !== 'undefined' ? WebSocket : require(path.join(SERVER_DIR, 'node_modules', 'ws'));
+  const heard = [];
+  const bridge = new WS(HOST.replace('http', 'ws') + '/parties/share-room/' + encodeURIComponent('robot:' + room));
+  bridge.onmessage = (e) => heard.push(JSON.parse(String(e.data)));
+  await new Promise((resolve, reject) => { bridge.onopen = resolve; bridge.onerror = reject; });
+  bridge.send(JSON.stringify({ type: 'hello', v: 2, app: 'robot', room, me: { name: 'arm' }, owner: key }));
+  check(S, 'shareOwner is the bridge once it joins', await waitFor(A, () => shareGuest(shareOwner) && shareGuest(shareOwner).name === 'arm'));
+
+  await B.evaluate(() => {
+    window.got = [];
+    shareOn('ping', () => { throw new Error('an add-on with a bug'); });
+    window.off = shareOn('ping', (d, from) => got.push([d, from]));
+  });
+  const a = await state(A);
+  const b = await state(B);
+  check(S, 'shareEmit to the owner alone is sent', (await A.evaluate(() => shareEmit('/target', 1, { to: shareOwner }))) === true);
+  await A.evaluate((id) => shareEmit('ping', 5, { to: id }), b.id);
+  await waitFor(B, () => evlog.some((e) => e.startsWith('event:ping')));
+  check(S, 'and only the owner gets it', heard.filter((m) => m.type === 'emit').map((m) => [m.name, m.clientId]).join() === '/target,' + a.id
+    && !(await state(B)).evlog.some((e) => e.startsWith('event:/target')));
+  check(S, 'shareOn gets the data and the sender, and shareEvent still runs', eq(await B.evaluate(() => got), [[5, a.id]]));
+  await B.evaluate(() => off());
+  await A.evaluate(() => shareEmit('ping', 6));
+  await waitFor(B, () => evlog.includes('event:ping:6'));
+  check(S, 'the function it returns stops it', (await B.evaluate(() => got.length)) === 1);
+  check(S, 'to nobody, to someone who left or to yourself: false', (await A.evaluate(() => [undefined, '', null, 'gone', shareClientId].map((to) => shareEmit('x', 1, { to })))).every((r) => r === false));
+  bridge.close(1000, 'bye');
+  check(S, 'shareOwner is empty when the bridge leaves', await waitFor(A, () => shareOwner === '' && shareOwned === true));
+  check(S, 'no page errors', !A.errors.length && !B.errors.length, A.errors.concat(B.errors).join());
+  await leave(A);
+  await leave(B);
+}
+
 async function examples(browser) {
   const dir = 'examples/Phone Sensor Examples/share';
   for (const name of fs.readdirSync(path.join(__dirname, dir)).sort()) {
@@ -664,7 +714,7 @@ async function examples(browser) {
     // blocks their WebSocket to 127.0.0.1. Real sketches reach a public workers.dev URL.
     browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks'] });
     const only = process.env.SHARE_E2E_ONLY ? process.env.SHARE_E2E_ONLY.split(',') : null;
-    const scenarios = { coreSync, concurrentWrites, styles, joinLink, wakeLock, keep, quiet, examples };
+    const scenarios = { coreSync, concurrentWrites, styles, joinLink, wakeLock, keep, quiet, owner, examples };
     for (const [name, fn] of Object.entries(scenarios)) {
       if (!only || only.includes(name)) await fn(browser);
     }

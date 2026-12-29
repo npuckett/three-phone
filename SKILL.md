@@ -132,11 +132,15 @@ route to global `touchStarted()`. `isXRSupported()` → `Promise<boolean>`; `end
 quiet? })` in `init()`, then `enableShareTap('Tap to join')` or `'share'` in
 `enablePermissionsTap(['gyro','share'])`. Read and write the proxies `shared` (the room's) and
 `me` (this phone's); read `guests` (other phones' `me`, each with `.id`). `shareEmit(name, data)`
-→ others' `shareEvent(name, data, from)`. Callbacks `shareReady`, `shareReceive(path, value)`,
+→ others' `shareEvent(name, data, from)`; `shareEmit(name, data, { to: id })` → that guest only
+(`false` if it is not here). `shareOn(name, fn)` listens for one event and returns a stop function.
+`shareOwner` is the id of the program that owns the room (a robot's bridge), checked by the server;
+trust it, not a guest's own `role`. Callbacks `shareReady`, `shareReceive(path, value)`,
 `shareJoined(id, data)`, `shareLeft(id, data)`, `shareHostChanged(isHost)`, `shareClosed`.
 Helpers `shareGuest(id)`, `guestsWith(field, value?)`, `shareStatusText()`, `getShareJoinUrl()`,
 `shareSet/shareSetMe(path, value)`, `shareClear()`. Flags `shareConnected`, `shareIsHost`,
-`shareStatus`, `shareKept`/`shareKeptUntil`, `shareQuiet`. `?shareHost=&room=` in the URL win.
+`shareStatus`, `shareKept`/`shareKeptUntil`, `shareQuiet`,
+`shareOwned`/`shareOwner`. `?shareHost=&room=` in the URL win.
 The server is p5-phone's `companion/P5PhoneShare` worker (`npx wrangler deploy`).
 
 **Keep the screen on** → `keepScreenOn()` (from a tap on iPhone) → `Promise<boolean>`,

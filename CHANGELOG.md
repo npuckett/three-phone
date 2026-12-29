@@ -4,6 +4,15 @@ All notable changes to three-phone are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+These need p5-phone's P5PhoneShare worker redeployed. With an older worker everything else works as before.
+
+### Added
+- **Events to one phone.** `shareEmit(name, data, { to: id })` sends an event to that guest only. It returns `false` and sends nothing when the guest is not here, when `to` is missing or empty, or when the server is older, so a private event never goes to everyone by mistake.
+- **`shareOn(name, fn)`** listens for one event by name, as `fn(data, from)`, and returns a function that stops it. The sketch's own `shareEvent()` still runs, so an add-on does not have to take it.
+- **Rooms with an owner.** `shareOwned` and `shareOwner` say that a room belongs to a program such as a robot's bridge, and which guest it is. The server checks this with a secret key that the room's name was made from, so no page can pose as the owner, even after the room has been empty. Pages can see an owner but not be one.
+
 ## [0.3.0] - 2026-10-23
 
 Share and the screen wake lock from p5-phone 1.16.0: many phones, one three.js scene. Also
