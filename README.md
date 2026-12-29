@@ -29,6 +29,7 @@ locking, or `DeviceOrientationEvent` quirks.
 - [GPS / geolocation](#gps--geolocation)
 - [Bluetooth (BLE)](#bluetooth-ble)
 - [Share (many phones, one room)](#share-many-phones-one-room)
+- [Drive a robot](#drive-a-robot)
 - [Keep the screen on](#keep-the-screen-on)
 - [Vibration](#vibration)
 - [Torch / flashlight](#torch--flashlight)
@@ -49,7 +50,7 @@ non-module script.
 
 ```html
 <!-- 1) three-phone: plain script, exposes window globals -->
-<script src="https://cdn.jsdelivr.net/npm/three-phone@0.3.0/dist/three-phone.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three-phone@0.4.0/dist/three-phone.min.js"></script>
 
 <!-- 2) three.js via import map -->
 <script type="importmap">
@@ -511,6 +512,46 @@ function shareClosed() {}
   [PROTOCOL.md](https://github.com/npuckett/p5-phone/blob/main/companion/P5PhoneShare/PROTOCOL.md).
 
 Example: [Shared Scene](examples/Phone%20Sensor%20Examples/share/01_shared_scene/) (pieces on one floor, a shared crystal, shake to pulse).
+
+## Drive a robot
+
+Phones and tablets can move a Universal Robots arm through [UR Robot Bridge](https://github.com/DigitalFuturesOCADU/ur-robot-bridge), a free app. The bridge opens a Share room for its robot and shows a code to scan. With no robot it runs a fake one, so you can try all of this on your own laptop.
+
+```js
+let point = null;                          // where the tool should go, in cm
+
+function init() {
+  // ... your scene ...
+  robotSetup({ name: 'Ana' });             // the room comes from the scanned code
+  enableRobotTap('Tap to join');
+  animate();
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (robotFinger && robotMayDrive) {      // only while a finger is down
+    const goal = {
+      x: robotAcross(robotFinger.x / innerWidth),
+      y: robotDeep(robotFinger.y / innerHeight),
+      z: robotUp(0.5),
+    };
+    point = robotStep(point || robotState || goal, goal, 0.3);  // glide 0.3 cm a frame
+    robotTarget(point.x, point.y, point.z);
+  } else {
+    point = null;                          // the finger lifted, so the arm pauses
+  }
+  // ... draw your scene ...
+}
+
+init();
+```
+
+- These functions are in `phone-robot.js`, a file in each starter. It is loaded after three-phone and uses its Share functions.
+- One phone drives at a time, and the bridge ignores the others. Anyone in the room can press Stop.
+- The bridge limits where and how fast the arm is asked to move. It is not a safety system. For now it lets phones in for the fake robot and the simulator, not for an arm.
+- Put the page on a host such as GitHub Pages.
+
+[The guide](https://digitalfuturesocadu.github.io/ur-robot-bridge/phones.html) has the starters: one person in 3D, and a group in 3D. `AGENTS.md` in each lists every function.
 
 ## Keep the screen on
 

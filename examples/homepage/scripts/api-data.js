@@ -181,12 +181,31 @@ window.THREEPHONE_API_SECTIONS = [
       { name: 'shareSetup', signature: "shareSetup({ host, room, shared?, me?, keep?, quiet?, keepScreenOn? })", summary: "Configure the room in init(). ?shareHost= and ?room= in the address win (the console says so). keep: '24h' keeps shared after the last phone leaves; quiet: true skips the other phones' me changes; keepScreenOn: false skips the wake lock.", tags: ['share', 'setup'] },
       { name: 'enableShareTap', signature: "enableShareTap('Tap to join')", summary: "Join from a gesture (also Button, Canvas, Banner, On). Runs userSetupComplete(). Or put 'share' in enablePermissionsTap(['gyro', 'share']). Low level: shareConnect() / shareDisconnect().", tags: ['tap', 'share'] },
       { name: 'shared / me / guests', signature: 'shared.hue = 0.3; me.x = 1; for (const g of guests) ...', summary: "shared is the room's object, me is this phone's, guests the other phones' me (each with .id; empty while out of the room). Plain JSON only: no THREE.Vector3. shareSet(path, value) and shareSetMe(path, value) write by dotted path.", tags: ['share'] },
-      { name: 'shareEmit / shareEvent', signature: 'shareEmit(name, data?) → function shareEvent(name, data, from) {}', summary: "One-shot room events, not stored. from is the sender's id, so shareGuest(from) is its me.", tags: ['share', 'callback'] },
+      { name: 'shareEmit / shareEvent', signature: 'shareEmit(name, data?, { to }?) → function shareEvent(name, data, from) {}', summary: "One-shot room events, not stored. from is the sender's id, so shareGuest(from) is its me. With { to: id } only that guest gets it.", tags: ['share', 'callback'] },
+      { name: 'shareOn', signature: "const stop = shareOn('pulse', (data, from) => { ... })", summary: "Listen for one event by name. The sketch's own shareEvent() still runs. Call the function it returns to stop.", tags: ['share'] },
+      { name: 'shareOwned / shareOwner', signature: "if (shareOwner) shareEmit('/target', data, { to: shareOwner })", summary: "In a room that belongs to a program such as a robot's, shareOwned is true and shareOwner is the id of that guest, checked by the server.", tags: ['share', 'status'] },
       { name: 'shareReady / shareReceive / shareJoined / shareLeft', signature: 'function shareJoined(id, data) { ... }', summary: 'Optional callbacks: in the room; another phone changed a value (path, value); a phone joined after you; a phone left (its last me). Also shareHostChanged(isHost) and shareClosed().', tags: ['share', 'callback'] },
       { name: 'shareGuest / guestsWith / shareStatusText', signature: "guestsWith('role', 'phone')", summary: 'shareGuest(id) finds a guest (or your own me); guestsWith(field, value?) filters guests; shareStatusText() is one sentence about the connection for a DOM label.', tags: ['share'] },
       { name: 'shareClear / shareKept / shareQuiet', signature: 'shareClear()', summary: "shareClear() puts shared back to its starting value for every phone and erases the kept copy. shareKept / shareKeptUntil and shareQuiet say what the server agreed to.", tags: ['share', 'status'] },
       { name: 'getShareJoinUrl', signature: 'getShareJoinUrl()', summary: 'This page with shareHost, room and app in the address, to send to others or put in your own QR code. isShareSupported() checks for WebSocket.', tags: ['share'] },
       { name: 'keepScreenOn', signature: 'keepScreenOn(on = true) // Promise<boolean>', summary: 'Keep the screen on while the page shows, asking again when it comes back. Call it from a tap on iPhone. Joining a room calls it; window.screenAwake is true while it holds.', tags: ['share', 'wake lock'] }
+    ]
+  },
+  {
+    id: 'robot',
+    title: 'Drive a robot',
+    description: 'Move a Universal Robots arm from phones and tablets, alone, in turns, or as a group. UR Robot Bridge, a free app, opens a Share room for its robot and shows a code to scan. With no robot it runs a fake one, so you can try it on your own laptop. For now it lets phones in for the fake robot and a simulator, not for an arm. The functions below come from phone-robot.js, a file in each starter, not from this library. Host the page on GitHub Pages or similar.',
+    relatedApis: [
+      { label: 'Phones, in the UR Robot Bridge guide', href: 'https://digitalfuturesocadu.github.io/ur-robot-bridge/phones.html', summary: 'How to try it, the starters to download, who drives, and what to do when something goes wrong.' },
+      { label: 'Starters on GitHub', href: 'https://github.com/DigitalFuturesOCADU/ur-robot-bridge/tree/main/templates', summary: 'Two for three.js: one person, and a group together. AGENTS.md in each lists every function.' }
+    ],
+    items: [
+      { name: 'robotSetup', signature: "robotSetup({ name: 'Ana' })", summary: 'Call it in init(). The room comes from the scanned code. Returns false when there is none.', tags: ['share', 'setup'] },
+      { name: 'enableRobotTap', signature: "enableRobotTap('Tap to join')", summary: 'Joins the robot\'s room from a tap, and keeps the screen on.', tags: ['share', 'tap'] },
+      { name: 'robotFinger', signature: 'if (robotFinger && robotMayDrive) { ... }', summary: 'Where the finger is, in pixels, or null when none is down. Drive only while it is set. When the targets stop, the arm pauses.', tags: ['share', 'touch'] },
+      { name: 'robotTarget', signature: 'robotTarget(x, y, z)', summary: 'Follow a point, in centimetres. Call it from animate() while a finger is down. One phone in the room drives at a time, and the bridge ignores the others.', tags: ['share'] },
+      { name: 'robotAcross / robotDeep / robotUp', signature: 'robotAcross(robotFinger.x / innerWidth)', summary: 'Turn 0 to 1 into centimetres across the robot\'s working area, so the same page works with every robot.', tags: ['share'] },
+      { name: 'robotState / robotStatus', signature: 'robotState.x', summary: 'Where the tool is, 5 times a second, and the bridge\'s last words, such as Following.', tags: ['share', 'status'] }
     ]
   },
   {
